@@ -435,6 +435,8 @@ fun SettingsScreen(
                 }
             }
 
+            ScreenTakeoverSettings()
+
             // === MIN ALERT INTERVAL ===
             InteractionGraceSettings(uiState.interactionGraceMinutes, onSetInteractionGraceMinutes,
                 uiState.interactionGraceSource, onSetInteractionGraceSource)

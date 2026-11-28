@@ -93,8 +93,14 @@ class MainActivity : ComponentActivity() {
         placeRequest = intent.getStringExtra(se.joynes.nudgealarm.notification.ReminderNotification.EXTRA_PICK_PLACE)
     }
 
+    override fun onPause() {
+        se.joynes.nudgealarm.notification.ScreenTakeover.appInForeground = false
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
+        se.joynes.nudgealarm.notification.ScreenTakeover.appInForeground = true
         attentionStore.recordInteraction(force = true)
         // Re-evaluate permissions after returning from Android settings, without GPS polling.
         if (ReminderService.isRunning) startService(Intent(this, ReminderService::class.java)

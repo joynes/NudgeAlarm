@@ -89,6 +89,9 @@ class ReminderService : Service() {
         // Active reminders exposed to UI (updated from database)
         val activeReminders = mutableMapOf<String, ActiveReminder>()
 
+        /** Quests currently shown as due (location and schedule filtered); drives the screen takeover. */
+        val dueQuests = kotlinx.coroutines.flow.MutableStateFlow<List<ActiveReminder>>(emptyList())
+
         // Tracks when the last audible alert was sent (for min-interval rate limiting)
         var lastAlertTimeMs: Long = 0L
     }
@@ -111,6 +114,7 @@ class ReminderService : Service() {
     private lateinit var settingsStore: se.joynes.nudgealarm.storage.SettingsStore
 
     private var config: AppConfig? = null
+    private var lastDueRuleIds: Set<String>? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -128,7 +132,13 @@ class ReminderService : Service() {
         reminderRepository = ReminderRepository(database.reminderDao())
         savedPlaceRepository = SavedPlaceRepository(database.savedPlaceDao())
         geofenceMonitor = GeofenceMonitor(this, savedPlaceRepository)
-        phoneUseMonitor = se.joynes.nudgealarm.notification.PhoneUseMonitor(this) {
+        phoneUseMonitor = se.joynes.nudgealarm.notification.PhoneUseMonitor(this, onUserPresent = {
+            if (isRunning) serviceScope.launch {
+                refreshCombinedNotification(silent = true)
+                se.joynes.nudgealarm.notification.ScreenTakeover.maybeShow(this@ReminderService,
+                    dueQuests.value.size, se.joynes.nudgealarm.notification.ScreenTakeover.Reason.UNLOCK)
+            }
+        }) {
             if (isRunning) serviceScope.launch { refreshCombinedNotification() }
         }
 
@@ -706,6 +716,16 @@ class ReminderService : Service() {
             notificationManager.notify(ReminderNotification.COMBINED_NOTIFICATION_ID, notification)
         }
         attention.recordPresentations(activeNags, allNags, System.currentTimeMillis())
+
+        val previousDue = lastDueRuleIds
+        dueQuests.value = activeNags.map { nag ->
+            ActiveReminder(nag.ruleId, nag.title, nag.triggeredAt, nag.snoozedUntil, nag.occurrenceKey, nag.snoozeCount)
+        }
+        lastDueRuleIds = activeNags.map { it.ruleId }.toSet()
+        if (previousDue != null && powerManager.isInteractive && activeNags.any { it.ruleId !in previousDue }) {
+            se.joynes.nudgealarm.notification.ScreenTakeover.maybeShow(this, activeNags.size,
+                se.joynes.nudgealarm.notification.ScreenTakeover.Reason.NEW_QUEST, now)
+        }
 
         // Update activeReminders map for UI
         activeReminders.clear()

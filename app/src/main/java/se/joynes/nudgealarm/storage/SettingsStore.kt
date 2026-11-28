@@ -216,6 +216,23 @@ class SettingsStore(context: Context) {
             prefs.edit().putString("interaction_grace_source", value).apply()
         }
 
+    /** When true, open quests take over the screen when the phone is unlocked or a new quest fires. */
+    var screenTakeoverEnabled: Boolean
+        get() = prefs.getBoolean("screen_takeover_enabled", false)
+        set(value) = prefs.edit().putBoolean("screen_takeover_enabled", value).apply()
+
+    /** Minimum minutes between unlock takeovers. 0 = every unlock. */
+    var screenTakeoverCooldownMinutes: Int
+        get() = prefs.getInt("screen_takeover_cooldown_minutes", 10)
+        set(value) {
+            require(value in 0..1440)
+            prefs.edit().putInt("screen_takeover_cooldown_minutes", value).apply()
+        }
+
+    var screenTakeoverLastShownAt: Long
+        get() = prefs.getLong("screen_takeover_last_shown_at", 0L)
+        set(value) = prefs.edit().putLong("screen_takeover_last_shown_at", value).apply()
+
     /**
      * Get the effective sound URI to use for notifications.
      * Returns custom sound if set, otherwise the selected AlarmSound's URI.

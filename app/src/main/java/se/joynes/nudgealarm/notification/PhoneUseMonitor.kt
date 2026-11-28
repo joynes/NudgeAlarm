@@ -18,6 +18,7 @@ internal class PhoneUseMonitor(
     private val context: Context,
     private val usageAccessAllowed: () -> Boolean = { hasUsageAccess(context) },
     private val queryLatestUse: (Long, Long) -> Long? = { start, end -> queryLatestInteraction(context, start, end) },
+    private val onUserPresent: () -> Unit = {},
     private val onUnlock: () -> Unit
 ) {
     private val settings = SettingsStore(context)
@@ -26,7 +27,10 @@ internal class PhoneUseMonitor(
     private var lastQueryAt = 0L
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == Intent.ACTION_USER_PRESENT) handleUnlock()
+            if (intent.action == Intent.ACTION_USER_PRESENT) {
+                onUserPresent()
+                handleUnlock()
+            }
         }
     }
 

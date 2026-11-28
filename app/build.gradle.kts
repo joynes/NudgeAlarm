@@ -23,8 +23,8 @@ android {
         applicationId = "se.joynes.nudgealarm"
         minSdk = 31
         targetSdk = 36
-        versionCode = 173
-        versionName = "1.173"
+        versionCode = 174
+        versionName = "1.174"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
